@@ -50,8 +50,9 @@ public final class HallLayoutUtil {
     /**
      * Row order for project assignment when aisle layout is active:
      * left side ascending (1..pivot), then right side ascending (pivot+1..max).
-     * After crossing the aisle, projects fill row 4 first (bottom right), then 5, then 6.
-     * Use {@link #getRightSideDisplayRows} for the visual column order (6, 5, 4 top-down).
+     * On the right, ascending row IDs match an upward physical fill when HTML renders that
+     * column top-down as N, N-1, … via {@link #getRightSideDisplayRows} (e.g. pivot 3 with
+     * six rows assigns 4, then 5, then 6, which appear bottom-to-top beside the aisle).
      */
     public List<Integer> getTraversalRowOrder(Collection<Integer> rows) {
         List<Integer> sorted = getSortedRows(rows);
@@ -131,8 +132,9 @@ public final class HallLayoutUtil {
     }
 
     /**
-     * Right-side rows for side-by-side display: descending (6, 5, 4) top-down so row 4
-     * sits at the bottom (across from row 3) while assignment still fills 4, 5, 6.
+     * Right-side rows for side-by-side HTML display: descending (e.g. 6, 5, 4 top-down) so
+     * row pivot+1 sits at the bottom across from the last left-side row, while assignment
+     * still walks pivot+1 .. max in ascending order.
      */
     public List<Integer> getRightSideDisplayRows(Collection<Integer> rows) {
         List<Integer> rightRows = new ArrayList<>(getRightSideRows(rows));

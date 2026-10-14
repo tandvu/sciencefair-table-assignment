@@ -718,18 +718,11 @@ public class ScienceFairTableAssignmentApp {
             tableNumbers.add(tableNumber);
         }
 
-        List<Integer> visualOrder = new ArrayList<>();
-        for (int i = 0; i < tableNumbers.size(); i++) {
-            visualOrder.add(i);
-        }
-        if (reverseRow) {
-            Collections.reverse(visualOrder);
-        }
-
+        // Table numbers already follow snake direction via resolveTableNumber; DOM order is
+        // always wall-side (low slot ID) to aisle-side (high slot ID) within the row.
         String tableIndent = indent + "    ";
         String slotIndent = indent + "        ";
-        for (int visualIndex : visualOrder) {
-            int tableIndex = visualIndex;
+        for (int tableIndex = 0; tableIndex < tableNumbers.size(); tableIndex++) {
             int slotIndexStart = tableIndex * 2;
             int tableNumber = tableNumbers.get(tableIndex);
             SlotAssignment assignment1 = rowAssignments.get(slotIndexStart);

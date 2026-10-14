@@ -224,15 +224,7 @@ public class ScienceFairAssignmentGui extends JFrame {
         usePreviousBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                String lastTableFile = prefs.get("lastTableSlotsFile", "");
-                String lastProjectsFile = prefs.get("lastProjectsFile", "");
-                if (!lastTableFile.isEmpty()) {
-                    tableSlotsFileField.setText(lastTableFile);
-                }
-                if (!lastProjectsFile.isEmpty()) {
-                    projectsFileField.setText(lastProjectsFile);
-                }
-                validateInputs();
+                restorePreviousInputFiles();
             }
         });
     gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 4; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.anchor = GridBagConstraints.EAST; gbc.insets = new Insets(15, 0, 10, 0);
@@ -250,7 +242,7 @@ public class ScienceFairAssignmentGui extends JFrame {
         instructions.setBackground(Color.BLACK);
     instructions.setForeground(new Color(173, 216, 230)); // light blue
         instructions.setText("Instructions:\n" +
-            "1. Select your Table Slots CSV and Projects CSV files.\n" +
+            "1. Table Slots and Projects paths reload from your last session (Browse to change).\n" +
             "2. Set Center aisle pivot row, or enable auto-detect to split rows evenly (e.g. 6 rows → pivot 3; 7 rows → pivot 4).\n" +
             "3. The output folder is automatically created next to the JAR file and will contain both output.csv and output.html.\n" +
             "4. (Optional) Adjust row grouping via the 'Row Grouping' button.\n" +
@@ -305,6 +297,18 @@ public class ScienceFairAssignmentGui extends JFrame {
             public void changedUpdate(javax.swing.event.DocumentEvent e) { onAislePivotDocumentChanged(); }
         });
         autoDetectAislePivotCheck.addActionListener(e -> validateInputs());
+        restorePreviousInputFiles();
+    }
+
+    private void restorePreviousInputFiles() {
+        String lastTableFile = prefs.get("lastTableSlotsFile", "");
+        String lastProjectsFile = prefs.get("lastProjectsFile", "");
+        if (!lastTableFile.isEmpty()) {
+            tableSlotsFileField.setText(lastTableFile);
+        }
+        if (!lastProjectsFile.isEmpty()) {
+            projectsFileField.setText(lastProjectsFile);
+        }
         validateInputs();
     }
 

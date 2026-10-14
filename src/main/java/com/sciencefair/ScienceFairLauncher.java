@@ -2,15 +2,19 @@ package com.sciencefair;
 
 public class ScienceFairLauncher {
     public static void main(String[] args) {
-        if (args.length == 0) {
-            System.out.println("Usage: java -jar science-fair-table-assignment.jar [--cli | --gui | --html | --batch]");
-            System.out.println("  --cli   : Run in command-line mode");
-            System.out.println("  --gui   : Run Assignment GUI (select two input files, produce output folder)");
-            System.out.println("  --html  : Run HTML Generator GUI (select output.csv, produce output_from_csv_conversion.html)");
-            System.out.println("  --batch : Run in batch mode (CSV with two tabs)");
-            return;
-        }
         try {
+            if (args.length == 0) {
+                com.sciencefair.gui.ScienceFairAssignmentGui.main(new String[]{});
+                return;
+            }
+            if (args.length == 3 && !args[0].startsWith("-")) {
+                ScienceFairTableAssignmentApp.runCommandLine(args[0], args[1], args[2]);
+                return;
+            }
+            if (args.length != 1) {
+                printUsage();
+                return;
+            }
             switch (args[0]) {
                 case "--cli":
                     ScienceFairCli.main(new String[]{});
@@ -22,16 +26,25 @@ public class ScienceFairLauncher {
                     com.sciencefair.gui.HtmlGeneratorGui.main(new String[]{});
                     break;
                 case "--batch":
-                    // TODO: Implement batch mode logic here
                     System.out.println("Batch mode not yet implemented.");
                     break;
                 default:
                     System.out.println("Unknown option: " + args[0]);
-                    System.out.println("Usage: java -jar science-fair-table-assignment.jar [--cli | --gui | --html | --batch]");
+                    printUsage();
             }
         } catch (Exception e) {
             System.err.println("Error running mode: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    private static void printUsage() {
+        System.out.println("Usage: java -jar science-fair-table-assignment.jar [mode]");
+        System.out.println("  (no args) : Assignment GUI (default)");
+        System.out.println("  --gui     : Assignment GUI");
+        System.out.println("  --cli     : Interactive command-line mode");
+        System.out.println("  --html    : HTML Generator GUI (from existing output.csv)");
+        System.out.println("  --batch   : Batch mode (not yet implemented)");
+        System.out.println("  Or: java -jar science-fair-table-assignment.jar <table_slots.csv> <projects.csv> <output.csv>");
     }
 }

@@ -28,7 +28,7 @@
             <configuration>
               <transformers>
                 <transformer>
-                  <mainClass>com.sciencefair.gui.ScienceFairAssignmentGui</mainClass>
+                  <mainClass>com.sciencefair.ScienceFairLauncher</mainClass>
                 </transformer>
               </transformers>
               <finalName>science-fair-table-assignment</finalName>

@@ -13,9 +13,61 @@ A Java-based standalone application for automatically assigning science fair pro
   - GUI mode for easy file selection
   - Command-line mode for automated processing
 
-- **Persistent Input File Paths**: Remembers the last-used Table Slots and Projects CSV file paths. Use the "Use Previous Input Files" button in the GUI to quickly restore them after restarting the app.
+- **Persistent Input File Paths**: Remembers the last-used Table Slots and Projects CSV paths and **reloads them automatically** when the GUI opens (after you have chosen files once via Browse). The "Use Previous Input Files" button re-applies the same paths if you change them during a session.
+
+- **Center aisle layout**: Optional split hall with a pivot row, auto-detect from row count, two-column HTML output, and snake flow that continues across the aisle (see below).
 
 - **Cross-Platform**: Runs on macOS 26+, Windows, and Linux with Java 11+
+
+## Center aisle layout
+
+Many halls place rows on **two sides** of a **center aisle**. The main assignment GUI (`--gui`, `ScienceFairAssignmentGui`) supports this without changing the core assignment rules (reserved slots, team tables, category spacing).
+
+### Pivot row
+
+- **Center aisle pivot row** = the last row on the **left** side before projects cross the aisle.
+- Set **`0`** to disable the aisle layout (single column, rows 1, 2, 3… downward as before).
+- **Auto-detect split from row count** reads the Table Slots CSV and sets pivot to `(totalRows + 1) / 2` (left side gets the extra row when the count is odd), e.g. 6 rows → pivot **3** (3 left / 3 right), 7 rows → pivot **4** (4 left / 3 right).
+
+### How assignment and HTML relate
+
+| Step | Behavior |
+|------|----------|
+| Assignment order | Left rows `1 … pivot`, then right rows `pivot+1 … max` in **ascending** row number |
+| Right column on screen | Rendered **top-down** as **N, N−1, …** (e.g. 6, 5, 4), so ascending assignment fills the right stack **bottom to top** |
+| Snake direction | Alternates by row on the left; after crossing the aisle, the first right-side row is **left-to-right** from the aisle so project/table numbering continues naturally (e.g. P144 at the aisle on row 4, then P157 on row 5 slot 1) |
+| Table numbers (T###) | Follow the same traversal order as assignment |
+
+```
+Left column (top→bottom)     Center aisle     Right column (top→bottom on page)
+  Row 1  ──snake──►            │                Row 6  ◄── (display order)
+  Row 2  ◄──snake──            │                Row 5
+  Row 3  ──snake──►            │                Row 4  ◄── (pivot+1 at bottom)
+  … through pivot              │                (assignment fills 4,5,6 then shows 6,5,4)
+```
+
+### Output files
+
+- **`output.html`**: Two-column hall layout when pivot &gt; 0; stats include **Row Count** with Total Projects, Team Projects, and Table Count.
+- **`output.csv`**: Rows appear in **assignment slot order** (the order the algorithm walks table slots), not necessarily top-to-bottom visual row order on the right side.
+
+### Row grouping
+
+Optional **Row Grouping** tightens vertical spacing between listed rows. Grouping applies per column sequence; rows on opposite sides of the aisle cannot be grouped into one visual pair across the aisle.
+
+## Application entry points
+
+After `mvn package`, run from the project directory (JAR path: `target/science-fair-table-assignment.jar`).
+
+| Mode | Command | Aisle pivot |
+|------|---------|-------------|
+| **Main assignment GUI** (default) | `java -jar target/science-fair-table-assignment.jar` or `… --gui` | Pivot field + auto-detect; saved in preferences |
+| Interactive CLI | `java -jar target/science-fair-table-assignment.jar --cli` | Depends on CLI flow |
+| HTML from existing CSV | `java -jar target/science-fair-table-assignment.jar --html` | Uses **saved** `aislePivotRow` from the last main GUI run |
+| Batch file paths | `java -jar target/science-fair-table-assignment.jar tables.csv projects.csv output.csv` | **Aisle disabled** (no pivot in this mode) |
+| Legacy `AssignmentGui` | Not the primary launcher | Use the JAR default / `--gui` |
+
+Run **`mvn test`** to execute unit tests including aisle traversal and a sample boundary check (pivot 4, P144 / P157).
 
 ## Requirements
 
@@ -27,6 +79,18 @@ A Java-based standalone application for automatically assigning science fair pro
 1. Ensure Java 11+ is installed on your system
 2. Download the `science-fair-table-assignment.jar` file
 3. No additional installation required
+
+## Quick start (Windows / Linux / macOS)
+
+```powershell
+cd C:\ScienceFair
+mvn package
+java -jar target/science-fair-table-assignment.jar
+```
+
+The assignment GUI opens with no arguments. Output (`output.csv`, `output.html`) is created next to the JAR when you run an assignment.
+
+Sample inputs: `data/SampleInputCSV1_test2.csv` (table slots), `data/SampleInputCSV2.csv` (projects).
 
 ## Usage
 ## macOS Tips & Optimization
@@ -54,48 +118,45 @@ The GUI modes (`--gui` and `--html`) use native file dialogs and should look mod
 
 ## How to Run
 
-You can run the Science Fair Table Assignment Tool in four ways:
+The executable JAR uses `ScienceFairLauncher` as its entry point. All modes below use the same JAR built by `mvn package`.
 
-### 1. Command-Line Interface (CLI) Mode
-
-Run in interactive terminal mode, where you will be prompted to enter file names and can use tab-completion:
+### 1. Assignment GUI (default)
 
 ```powershell
-java -jar science-fair-table-assignment.jar --cli
+java -jar target/science-fair-table-assignment.jar
 ```
 
-Follow the prompts to select your input files and generate output.
+Same as `--gui`. Select Table Slots and Projects CSV files, set aisle pivot if needed, then **Run**. Output folder is next to the JAR.
 
-### 2. Graphical User Interface (GUI) Mode
-
-
-#### Assignment GUI
-Launch a graphical window to select two input files (tables and projects) and generate output:
+### 2. Interactive CLI
 
 ```powershell
-java -jar science-fair-table-assignment.jar --gui
+java -jar target/science-fair-table-assignment.jar --cli
 ```
 
-Use the file browser to select your projects and tables CSV files, choose output location, and view results. The output folder is automatically created next to the JAR file and will contain both output.csv and output.html.
+Follow the prompts (tab-completion works best in a full terminal, not all IDE terminals).
 
-#### HTML Generator GUI
-Launch a graphical window to select an existing output CSV file and generate an HTML file:
+### 3. HTML Generator GUI
 
 ```powershell
-java -jar science-fair-table-assignment.jar --html
+java -jar target/science-fair-table-assignment.jar --html
 ```
 
-Use the file browser to select your `output.csv` file. The program will generate `output_from_csv_conversion.html` in the same location.
+Pick an existing `output.csv`; writes `output_from_csv_conversion.html` beside it. Aisle layout uses the pivot saved from the last assignment GUI run.
 
-### 3. Batch Mode (CSV with Two Tabs)
-
-Process a CSV file that contains two sheets/tabs for input (feature coming soon):
+### 4. Three file paths (no GUI)
 
 ```powershell
-java -jar science-fair-table-assignment.jar --batch
+java -jar target/science-fair-table-assignment.jar data/SampleInputCSV1_test2.csv data/SampleInputCSV2.csv data/my_output.csv
 ```
 
-This mode will automatically process both input sheets and generate output. (Not yet implemented)
+Writes CSV and HTML; center aisle is **off** in this mode unless you extend the CLI.
+
+### 5. Batch mode (not implemented)
+
+```powershell
+java -jar target/science-fair-table-assignment.jar --batch
+```
 
 ## CSV File Formats
 
@@ -186,6 +247,7 @@ cd ScienceFair
 mvn clean package
 
 # The executable JAR will be created in target/science-fair-table-assignment.jar
+# Run: java -jar target/science-fair-table-assignment.jar
 ```
 
 ## Troubleshooting

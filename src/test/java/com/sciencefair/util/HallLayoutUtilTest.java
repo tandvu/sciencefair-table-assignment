@@ -23,8 +23,12 @@ class HallLayoutUtilTest {
         assertTrue(layout.shouldReverseRow(4, rows));
     }
 
+    /**
+     * Assignment uses ascending row IDs on the right (4, 5, 6), which is upward along the
+     * hall when the HTML column is rendered as 6, 5, 4 top-down.
+     */
     @Test
-    void aisleLayoutAssignsRightSideAscendingAfterAisle() {
+    void aisleLayoutTraversalUsesAscendingRightRowIdsForUpwardPhysicalFill() {
         HallLayoutUtil layout = new HallLayoutUtil(3);
         List<Integer> rows = Arrays.asList(1, 2, 3, 4, 5, 6);
 
@@ -73,6 +77,21 @@ class HallLayoutUtilTest {
         assertTrue(reverseMap.get(4));
         assertFalse(reverseMap.get(5));
         assertTrue(reverseMap.get(6));
+    }
+
+    @Test
+    void reversedRowMapsLowTableNumberToAisleSideInSlotOrder() {
+        HallLayoutUtil layout = HallLayoutUtil.disabled();
+        Map<Integer, Integer> rowCounts = new java.util.HashMap<>();
+        rowCounts.put(1, 6);
+        rowCounts.put(2, 6);
+        Map<Integer, Map<Integer, Integer>> snake = layout.buildSnakeTableNumbers(rowCounts);
+
+        assertEquals(1, layout.resolveTableNumber(snake, 1, 0, 6, false));
+        assertEquals(6, layout.resolveTableNumber(snake, 1, 5, 6, false));
+
+        assertEquals(12, layout.resolveTableNumber(snake, 2, 0, 6, true));
+        assertEquals(7, layout.resolveTableNumber(snake, 2, 5, 6, true));
     }
 
     @Test
