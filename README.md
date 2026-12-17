@@ -48,7 +48,8 @@ Left column (top→bottom)     Center aisle     Right column (top→bottom on pa
 
 ### Output files
 
-- **`output.html`**: Two-column hall layout when pivot &gt; 0; stats include **Row Count** with Total Projects, Team Projects, and Table Count.
+- **`output_normal_view.html`**: Screen layout (two-column hall when pivot &gt; 0); stats include **Row Count** with Total Projects, Team Projects, and Table Count.
+- **`output_printer_friendly.html`**: Portrait print layout generated alongside the normal view. Center-aisle halls use **4 pages** (left upper/lower, right upper/lower) with per-page scaling so each side fits without manual zoom. Open in the browser and print (portrait). Single-column halls use 2 pages. Each side’s rows are split for upper/lower pages with **ceil(n/2)** rows on the upper page and the rest on the lower (e.g. 17 rows → “Rows 1–9” and “Rows 10–17”), not a fixed count of 9. Row-grouping spacing from the GUI matches the normal view.
 - **`output.csv`**: Rows appear in **assignment slot order** (the order the algorithm walks table slots), not necessarily top-to-bottom visual row order on the right side.
 
 ### Row grouping
@@ -88,7 +89,7 @@ mvn package
 java -jar target/science-fair-table-assignment.jar
 ```
 
-The assignment GUI opens with no arguments. Output (`output.csv`, `output.html`) is created next to the JAR when you run an assignment.
+The assignment GUI opens with no arguments. Output (`output.csv`, `output_normal_view.html`, `output_printer_friendly.html`) is created next to the JAR when you run an assignment.
 
 Sample inputs: `data/SampleInputCSV1_test2.csv` (table slots), `data/SampleInputCSV2.csv` (projects).
 

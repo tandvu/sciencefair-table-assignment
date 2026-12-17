@@ -5,6 +5,7 @@ import com.sciencefair.model.SlotAssignment;
 import com.sciencefair.model.TableSlot;
 import com.sciencefair.service.ScienceFairAssignmentService;
 import com.sciencefair.util.HallLayoutUtil;
+import com.sciencefair.util.OutputFiles;
 import com.sciencefair.util.ScienceFairCsvUtil;
 
 import javax.swing.*;
@@ -33,6 +34,7 @@ public class ScienceFairAssignmentGui extends JFrame {
     private JTextField outputFileField;
     private JButton runButton;
     private JButton openHtmlButton;
+    private JButton openPrintHtmlButton;
     private JButton layoutConfigButton; // Row grouping configuration button
     private JTextField aislePivotField;
     private JCheckBox autoDetectAislePivotCheck;
@@ -104,8 +106,12 @@ public class ScienceFairAssignmentGui extends JFrame {
     runButton = new JButton("Run");
     runButton.setToolTipText("Assign Projects to Table Slots");
     runButton.setBackground(new Color(220, 240, 255)); // Light blue background
-    openHtmlButton = new JButton("Open Table Layout");
+    openHtmlButton = new JButton("Normal view");
+    openHtmlButton.setToolTipText("Open output_normal_view.html (full screen layout)");
     openHtmlButton.setEnabled(false);
+    openPrintHtmlButton = new JButton("Printer-friendly");
+    openPrintHtmlButton.setToolTipText("Open output_printer_friendly.html (portrait pages for printing)");
+    openPrintHtmlButton.setEnabled(false);
     layoutConfigButton = new JButton("Row Grouping ⚙");
     layoutConfigButton.setToolTipText("Configure row grouping (order & spacing)");
     layoutConfigButton.setEnabled(true); // Enabled at startup per new requirement
@@ -210,6 +216,7 @@ public class ScienceFairAssignmentGui extends JFrame {
     leftButtons.add(openHtmlAfterRunCheck);
     leftButtons.add(usePreviousBtn);
     leftButtons.add(openHtmlButton);
+    leftButtons.add(openPrintHtmlButton);
     leftButtons.add(layoutConfigButton);
     leftButtons.add(openFolderButton);
 
@@ -244,10 +251,11 @@ public class ScienceFairAssignmentGui extends JFrame {
         instructions.setText("Instructions:\n" +
             "1. Table Slots and Projects paths reload from your last session (Browse to change).\n" +
             "2. Set Center aisle pivot row, or enable auto-detect to split rows evenly (e.g. 6 rows → pivot 3; 7 rows → pivot 4).\n" +
-            "3. The output folder is automatically created next to the JAR file and will contain both output.csv and output.html.\n" +
+            "3. The output folder is automatically created next to the JAR file (output.csv, output_normal_view.html, output_printer_friendly.html).\n" +
             "4. (Optional) Adjust row grouping via the 'Row Grouping' button.\n" +
             "5. Leave 'Open HTML after run' checked to automatically open the layout when complete.\n" +
-            "6. Click 'Run' to execute the assignment (tooltip shows full action).");
+            "6. Click 'Run' to execute the assignment (tooltip shows full action).\n" +
+            "7. Use 'Normal view' for the screen layout; use 'Printer-friendly' to print from output_printer_friendly.html.");
         add(instructions, BorderLayout.SOUTH);
     }
     
@@ -261,9 +269,10 @@ public class ScienceFairAssignmentGui extends JFrame {
         openHtmlButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                openFile(outputFileField.getText().trim() + File.separator + "output.html");
+                openScreenLayoutHtml();
             }
         });
+        openPrintHtmlButton.addActionListener(e -> openPrintLayoutHtml());
         layoutConfigButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -342,6 +351,7 @@ public class ScienceFairAssignmentGui extends JFrame {
         boolean enable = validTables && validProjects && validAisle;
         runButton.setEnabled(enable);
         openHtmlButton.setEnabled(false);
+        openPrintHtmlButton.setEnabled(false);
         openFolderButton.setEnabled(false);
 
         resultArea.setText("");
@@ -510,6 +520,7 @@ public class ScienceFairAssignmentGui extends JFrame {
     // Disable button during processing
     runButton.setEnabled(false);
     openHtmlButton.setEnabled(false);
+    openPrintHtmlButton.setEnabled(false);
     persistAislePivot();
     HallLayoutUtil hallLayoutPreview = loadHallLayout();
     setStyledText("Processing assignment...\n", Color.WHITE);
@@ -547,7 +558,7 @@ public class ScienceFairAssignmentGui extends JFrame {
                     String outputFile = outputFolder + File.separator + "output.csv";
                     publish("Writing results to: " + outputFile);
                     ScienceFairCsvUtil.writeSlotAssignments(assignments, outputFile);
-                    String htmlFile = outputFolder + File.separator + "output.html";
+                    String htmlFile = OutputFiles.normalViewInFolder(outputFolder);
                     // Apply persisted grouping layout if available; otherwise fall back to legacy pair spacing
                     try {
                         String groupingText = prefs.get(PREF_ROW_GROUPS, "").trim();
@@ -570,6 +581,7 @@ public class ScienceFairAssignmentGui extends JFrame {
                                 assignments, htmlFile, null, true, null, hallLayout);
                     }
                     publish("HTML results saved to: " + htmlFile);
+                    publish("Printer-friendly layout saved to: " + OutputFiles.printerFriendlyInFolder(outputFolder));
                     publish("\n" + assignmentService.generateAssignmentSummary(assignments, projects, tableSlots));
                     publish("\nAssignment completed successfully!");
                     publish("Results saved to folder: " + outputFolder);
@@ -602,16 +614,18 @@ public class ScienceFairAssignmentGui extends JFrame {
                 if (outputFolder != null) {
                     outputFileField.setText(outputFolder);
                     openHtmlButton.setEnabled(true);
+                    openPrintHtmlButton.setEnabled(new File(outputFolder, OutputFiles.PRINTER_FRIENDLY_HTML).exists());
                     openFolderButton.setEnabled(true);
                     layoutConfigButton.setEnabled(true);
-                    // Auto-open output.html if user opted in
+                    // Auto-open normal view HTML if user opted in
                     if (openHtmlAfterRunCheck != null && openHtmlAfterRunCheck.isSelected()) {
                         try {
-                            openFile(outputFolder + File.separator + "output.html");
+                            openFile(OutputFiles.normalViewInFolder(outputFolder));
                         } catch (Exception ignore) { /* silent */ }
                     }
                 } else {
                     openHtmlButton.setEnabled(false);
+                    openPrintHtmlButton.setEnabled(false);
                     openFolderButton.setEnabled(false);
                     layoutConfigButton.setEnabled(false);
                 }
@@ -631,6 +645,40 @@ public class ScienceFairAssignmentGui extends JFrame {
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Unable to open file: " + filePath, "Error", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private String getOutputFolderPath() {
+        if (outputFolder != null && !outputFolder.isEmpty()) {
+            return outputFolder;
+        }
+        String fromField = outputFileField.getText().trim();
+        if (fromField.isEmpty() || fromField.startsWith("(")) {
+            return null;
+        }
+        return fromField;
+    }
+
+    private void openScreenLayoutHtml() {
+        String folder = getOutputFolderPath();
+        if (folder == null) {
+            showError("No assignment output folder yet. Run an assignment first.");
+            return;
+        }
+        openFile(OutputFiles.normalViewInFolder(folder));
+    }
+
+    private void openPrintLayoutHtml() {
+        String folder = getOutputFolderPath();
+        if (folder == null) {
+            showError("No assignment output folder yet. Run an assignment first.");
+            return;
+        }
+        File printFile = new File(folder, OutputFiles.PRINTER_FRIENDLY_HTML);
+        if (!printFile.exists()) {
+            showError("Printer-friendly layout not found. Run an assignment to generate " + OutputFiles.PRINTER_FRIENDLY_HTML + ".");
+            return;
+        }
+        openFile(printFile.getAbsolutePath());
     }
     
     /**

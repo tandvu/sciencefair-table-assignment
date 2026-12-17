@@ -6,6 +6,8 @@ import org.jline.reader.impl.completer.FileNameCompleter;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
+import com.sciencefair.util.OutputFiles;
+
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -38,7 +40,7 @@ public class ScienceFairCli {
     outDir.mkdir();
 
         String csvOut = outDirName + File.separator + "output.csv";
-        String htmlOut = outDirName + File.separator + "output.html";
+        String htmlOut = OutputFiles.normalViewInFolder(outDirName);
 
         ScienceFairTableAssignmentApp.runCommandLine(tableFile, projectFile, csvOut);
         ScienceFairTableAssignmentApp.generateHtmlLayoutFromCsv(csvOut, htmlOut);
